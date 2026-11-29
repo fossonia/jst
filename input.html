@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="utf-8">
+    <title>JST Calculator (UTC-8:30)</title>
+    <meta name="description"
+        content="Official calculator for the Javian Standard Time provided by the Republic of Fossonia">
+</head>
+<body>
+    <h1 id="jst">0:00</h1>
+    <details>
+        <summary>Other time zones...</summary>
+        <h2 id="mst">0:00</h2>
+        <h2 id="act">0:00</h2>
+    </details>
+    <details>
+        <summary>Convert Time Zones to JST</summary>
+        <input id="utcoff" placeholder="Enter UTC outc...">
+        <input id="utctme" placeholder="Enter military time...">
+        <h2 id="outconv"></h2>
+    </details>
+    <script>
+      // forgive me
+        function dgeb(id) {
+            return document.getElementById(id);
+        }
+        const sleep = (s) => new Promise(resolve => setTimeout(resolve, s * 1000));
+        function ampm(h) {
+            const prt = h >= 12 ? 'PM' : 'AM';
+            h = h % 12;
+            h = h ? h : 12;
+            return [h, prt]
+        }
+
+        // ----------------------------------------------------------------------------------------------------
+
+        async function updt(utc, lmn) {
+            await sleep(1);
+            const now = new Date();
+            const time = new Date(now.getTime() + (utc[0] * 60 + utc[1] + (utc[2] / 1000)) * 60000);
+            let h = time.getUTCHours(); let m = String(time.getUTCMinutes()).padStart(2, '0');
+            let s = String(time.getUTCSeconds()).padStart(2, '0');
+            lmn.textContent = `${ampm(h)[0]}:${m}:${s} ${ampm(h)[1]} ${utc[3]}`;
+        }
+        async function updt_txpc(utc, lmn, now) {
+            await sleep(1);
+            const time = new Date(now.getTime() + (utc[0] * 60 + utc[1] + (utc[2] / 1000)) * 60000);
+            let h = time.getUTCHours(); let m = String(time.getUTCMinutes()).padStart(2, '0');
+            let s = String(time.getUTCSeconds()).padStart(2, '0');
+            lmn.textContent = `${ampm(h)[0]}:${m}:${s} ${ampm(h)[1]} ${utc[3]}`;
+        }
+
+        // ----------------------------------------------------------------------------------------------------
+
+        async function main() {
+            while (true) {
+                updt([-8,-30,0, 'JST'], dgeb('jst'));
+                updt([-7,0,0, 'MST'], dgeb('mst'));
+                updt([8,0,0, 'ACT'], dgeb('act'));
+                await sleep(1);
+            }
+        }
+        main();
+
+        // converter
+        const cnvof = dgeb('utcoff');
+        const cnvtm = dgeb('utctme');
+        function convert(mof, targ) {
+            let valo = cnvof.value.trim();
+            let valt = cnvtm.value.trim();
+            if (!valo || !valt) return;
+            valo = valo.replace(/^UTC/i, '').trim();
+            const match = valo.match(/^([+-]?)(\d{1,2})(?::(\d{1,2}))?$/);
+            if (!match) { return }
+            const sign = match[1] == '-' ? -1 : 1;
+            const oh = Number(match[2]);
+            const om = Number(match[3] || 0);
+            if (oh > 14 || om > 59) { return; }
+            const outc = [sign * oh, sign * om, 0];
+            const tm = valt.match(/^(\d{1,2}):(\d{2})(?::(\d{2}))?$/);
+            if (!tm) { return; }
+            const [h, m, s = 0] = [
+                Number(tm[1]),
+                Number(tm[2]),
+                Number(tm[3] || 0)
+            ];
+            if (h > 23 || m > 59 || s > 59) { return; }
+            const ndt = new Date();
+            ndt.setUTCHours(h, m, s, 0);
+            const inpof = sign * (oh * 60 + om);
+            const dif = mof - inpof;
+            ndt.setTime(ndt.getTime() + dif * 60000);
+            const mth = ndt.getUTCHours();
+            const mtm = String(ndt.getUTCMinutes()).padStart(2, '0');
+            const mts = String(ndt.getUTCSeconds()).padStart(2, '0');
+            targ.textContent = `${ampm(mth)[0]}:${mtm}:${mts} ${ampm(mth)[1]} JST`;
+        }
+        cnvof.addEventListener('input', () => convert(-510, dgeb('outconv')));
+        cnvtm.addEventListener('input', () => convert(-510, dgeb('outconv')));
+    </script>
+</body>
+</html>
